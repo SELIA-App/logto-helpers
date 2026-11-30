@@ -1,0 +1,61 @@
+### Health
+GET http://localhost:3000/version
+
+### Email — types: SignIn, Register, ForgotPassword, Continue, Generic
+POST http://localhost:3000/connectors/email
+Authorization: your-email-secret-token
+Content-Type: application/json
+
+{
+  "to": "user@example.com",
+  "type": "SignIn",
+  "payload": { "code": "123456" }
+}
+
+### SMS — types: SignIn, Register, ForgotPassword, Continue, Generic
+POST http://localhost:3000/connectors/sms
+Authorization: your-sms-secret-token
+Content-Type: application/json
+
+{
+  "to": "+359800000000",
+  "type": "SignIn",
+  "payload": { "code": "123456" }
+}
+
+### user-identity-sync — simulates a Logto PostRegister webhook.
+### The `logto-signature-sha-256` header must be the HMAC-SHA256 of the raw
+### body, hex-encoded, using USER_IDENTITY_SYNC_SIGNING_KEY as the key. See
+### internal/auth/hmac.go. The value below is a placeholder and will fail
+### verification unless the body bytes hash to it with your signing key.
+POST http://localhost:3000/hooks/user-identity-sync
+logto-signature-sha-256: <hex-hmac-sha256-of-body>
+Content-Type: application/json
+
+{
+  "hookId": "abc123",
+  "event": "PostRegister",
+  "createdAt": "2026-08-06T18:00:00.000Z",
+  "interactionEvent": "Register",
+  "userId": "ab12cd34"
+}
+
+### Audit log — latest page
+GET http://localhost:3000/audit-log
+Authorization: Bearer your-audit-api-token
+
+### Audit log — failed or rejected SMS in a day, second page of 20
+GET http://localhost:3000/audit-log?handler=sms&outcome=failed&outcome=rejected&from=2026-11-03T00:00:00Z&to=2026-11-04T00:00:00Z&page=2&size=20
+Authorization: Bearer your-audit-api-token
+
+### Audit log — everything for one user (Hook entries and Linked Connector entries)
+GET http://localhost:3000/audit-log?logto_user_id=ab12cd34
+Authorization: Bearer your-audit-api-token
+
+### Audit log — search Subjects and Logto User IDs
+GET http://localhost:3000/audit-log?q=888123
+Authorization: Bearer your-audit-api-token
+
+### Audit log — Connector entries not Linked yet
+GET http://localhost:3000/audit-log?unlinked=true
+Authorization: Bearer your-audit-api-token

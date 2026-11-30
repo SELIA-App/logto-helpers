@@ -1,0 +1,95 @@
+/* Load every Sofia Sans subset, including basic Cyrillic used by Bulgarian text. */
+@import url('https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@100..900&display=swap');
+
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Sofia Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/sofiasans/v20/Yq6R-LCVXSLy9uPBwlATrOx6kjouQb5-6g.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+#app * {
+  font-family: 'Sofia Sans', sans-serif;
+}
+
+.logto_signature {
+  margin-left: -200vw;
+}
+
+
+/*
+ * Turn the "Create account" / "Sign up" link on the sign-in page
+ * into a compact outlined button (transparent fill, visible border,
+ * brand fill on hover), kept inline with the "No account?" prompt.
+ *
+ * Target: the createAccount footer on the SignIn page.
+ * Uses attribute selectors because Logto's CSS Modules append hashes
+ * to class names (e.g. SignIn_createAccount__a1b2c).
+ */
+
+/* Keep the "No account?" prompt and the button on the same row */
+#app div[class*='createAccount'] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The sign-up link — compact outlined button, transparent fill */
+#app div[class*='createAccount'] > a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border, rgba(125, 125, 135, 0.45));
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text, inherit);
+  font: var(--font-label-1);
+  text-decoration: none;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  user-select: none;
+  cursor: pointer;
+}
+
+#app div[class*='createAccount'] > a:active {
+  border-color: var(--color-brand-pressed);
+}
+
+/* Desktop: slightly different font + hover/focus states */
+body.desktop #app div[class*='createAccount'] > a {
+  font: var(--font-label-2);
+}
+
+body.desktop #app div[class*='createAccount'] > a:hover {
+  border-color: var(--color-brand-default);
+}
+
+body.desktop #app div[class*='createAccount'] > a:focus-visible {
+  outline: 3px solid var(--color-overlay-brand-focused);
+  outline-offset: 1px;
+}
+
+body,
+#app,
+#app *,
+#app *::before,
+#app *::after {
+  font-family: 'Sofia Sans', sans-serif;
+}
+
+#app div[class*='createAccount'] > a,
+body.desktop #app div[class*='createAccount'] > a {
+  font-family: 'Sofia Sans', sans-serif;
+}

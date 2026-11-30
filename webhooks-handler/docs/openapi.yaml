@@ -1,0 +1,225 @@
+openapi: 3.1.0
+info:
+  title: webhooks-handler audit log API
+  version: 2.0.0
+  description: |
+    Read access to the Audit Entries webhooks-handler records for every
+    Connector and Hook request. Served for SELIA. Terms (Surface, Handler,
+    Trigger, Subject, Outcome, Unlinked, …) are defined in CONTEXT.md.
+
+    Keep this file in step with the code: the enums and known values below
+    mirror `internal/audit` (Surfaces, Outcomes), the Handler names and the
+    Message Types and Webhook Events the Handlers act on.
+servers:
+  - url: https://{host}
+    variables:
+      host:
+        default: webhooks-handler.example.com
+security:
+  - bearer: []
+paths:
+  /audit-log:
+    get:
+      operationId: listAuditEntries
+      summary: One page of Audit Entries, newest first
+      description: |
+        Every given filter must match (AND). A repeatable filter given several
+        times matches any of its values (OR), e.g.
+        `?outcome=failed&outcome=rejected`. Blank values are ignored.
+
+        Results are ordered by `received_at` then `id`, newest first. New
+        entries arriving between page requests shift later pages.
+      parameters:
+        - name: page
+          in: query
+          description: 1-based page number. A page past the end returns no entries.
+          schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 }
+        - name: size
+          in: query
+          description: Entries per page.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: surface
+          in: query
+          description: Only entries from these Surfaces.
+          explode: true
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Surface' }
+        - name: handler
+          in: query
+          description: Only entries from these Handlers (exact match). Unknown values match nothing.
+          explode: true
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Handler' }
+        - name: trigger
+          in: query
+          description: Only entries with these Triggers (exact match). Unknown values match nothing.
+          explode: true
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Trigger' }
+        - name: outcome
+          in: query
+          description: Only entries with these Outcomes.
+          explode: true
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Outcome' }
+        - name: logto_user_id
+          in: query
+          description: Only entries belonging to these Logto User IDs (exact match).
+          explode: true
+          schema:
+            type: array
+            items: { type: string }
+        - name: q
+          in: query
+          description: |
+            Entries whose Logto User ID equals `q` or whose Subject contains `q`
+            (case-insensitive; `%` and `_` match literally). Surrounding
+            whitespace is trimmed.
+          schema: { type: string, minLength: 3 }
+        - name: from
+          in: query
+          description: Only entries received at or after this instant (inclusive).
+          schema: { type: string, format: date-time, examples: ['2026-11-03T00:00:00Z'] }
+        - name: to
+          in: query
+          description: Only entries received before this instant (exclusive). Must be after `from`.
+          schema: { type: string, format: date-time, examples: ['2026-11-04T00:00:00+02:00'] }
+        - name: unlinked
+          in: query
+          description: |
+            Only Unlinked entries: Connector entries with no Logto User ID yet.
+            Only `true` is accepted; omit the parameter for no filter.
+            Combined with `surface=hook` it matches nothing.
+          schema: { type: string, enum: ['true'] }
+      responses:
+        '200':
+          description: The requested page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEntryPage' }
+              example:
+                entries:
+                  - id: 1
+                    received_at: '2026-11-03T08:15:00.123Z'
+                    surface: connector
+                    handler: sms
+                    trigger: SignIn
+                    subject: '359888123456'
+                    logto_user_id: ab12cd34
+                    outcome: success
+                    detail: null
+                    duration_ms: 420
+                    status_code: 200
+                    app_sha: 2a4b614
+                total: 1
+                page: 1
+                size: 50
+        '400':
+          description: A parameter is invalid; `error` says which and why.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'size must be between 1 and 100' }
+        '401':
+          description: Missing or wrong bearer token (plain-text body).
+        '405':
+          description: Any method other than GET.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The database query failed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: '`Authorization: Bearer <AUDIT_API_TOKEN>`. The route exists only when AUDIT_API_TOKEN is set.'
+  schemas:
+    Surface:
+      type: string
+      enum: [connector, hook]
+    Outcome:
+      type: string
+      enum: [success, no_op, skipped, failed, rejected]
+      description: |
+        - `rejected`: refused before any work began
+        - `skipped`: valid, but this Handler deliberately does not act on it
+        - `no_op`: attempted, and the desired state already held
+        - `failed`: attempted, and a downstream system failed
+        - `success`: the work was done
+    Handler:
+      type: string
+      description: |
+        Not a closed set: new Handlers need no API change. Known values:
+        - `email`, `sms` (Surface `connector`)
+        - `user-identity-sync`, `user-backup` (Surface `hook`)
+        - `user-name-sync`: the former name of `user-identity-sync`, on entries written before the rename
+      examples: [email, sms, user-identity-sync, user-backup, user-name-sync]
+    Trigger:
+      type: string
+      description: |
+        Why the request reached the service. Not a closed set: Connectors
+        record whatever Message Type Logto sends, and Hooks record every
+        Webhook Event they receive (unhandled ones as `skipped`). Known values:
+        - Message Types (`email`, `sms`): `SignIn`, `Register`, `ForgotPassword`, `Continue`, `Generic`
+        - Webhook Events handled by `user-identity-sync`: `PostRegister`, `User.Created`, `User.Data.Updated`
+        - Webhook Events handled by `user-backup`: `User.Deleted`
+      examples: [SignIn, Register, ForgotPassword, Continue, Generic, PostRegister, User.Created, User.Data.Updated, User.Deleted]
+    AuditEntry:
+      type: object
+      required: [id, received_at, surface, handler, trigger, subject, logto_user_id, outcome, detail, duration_ms, status_code, app_sha]
+      properties:
+        id: { type: integer, format: int64 }
+        received_at: { type: string, format: date-time }
+        surface: { $ref: '#/components/schemas/Surface' }
+        handler: { $ref: '#/components/schemas/Handler' }
+        trigger:
+          oneOf:
+            - { $ref: '#/components/schemas/Trigger' }
+            - { type: 'null' }
+          description: Null when the request was rejected before its Trigger was known.
+        subject:
+          type: [string, 'null']
+          description: The Recipient (Connectors; SMS phones normalised to E.164 digits) or the User id (Hooks).
+        logto_user_id:
+          type: [string, 'null']
+          description: Set from the start for Hooks; for Connectors only once Linked.
+        outcome: { $ref: '#/components/schemas/Outcome' }
+        detail:
+          type: [string, 'null']
+          description: Error message, skip reason, or the values written.
+        duration_ms:
+          type: [integer, 'null']
+          description: Duration of the background work; null when none ran.
+        status_code:
+          type: integer
+          description: HTTP status returned to Logto.
+        app_sha:
+          type: [string, 'null']
+          description: Git sha of the build that handled the request.
+    AuditEntryPage:
+      type: object
+      required: [entries, total, page, size]
+      properties:
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEntry' }
+        total:
+          type: integer
+          format: int64
+          description: How many entries match the filters, across all pages.
+        page: { type: integer }
+        size: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }

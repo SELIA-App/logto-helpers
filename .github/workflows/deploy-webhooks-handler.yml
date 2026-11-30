@@ -1,0 +1,35 @@
+name: webhooks-handler — deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "webhooks-handler/**"
+      - ".github/workflows/deploy-webhooks-handler.yml"
+      - ".github/workflows/test-webhooks-handler.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    uses: ./.github/workflows/test-webhooks-handler.yml
+
+  deploy:
+    name: Deploy Webhooks Handler
+    needs: test
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Write build info
+        uses: selia-app/gh-actions/inject-golang-buildinfo@v1
+        with:
+          destinations: webhooks-handler/internal/buildinfo/buildinfo.go
+
+      - name: Deploy to Railway
+        uses: selia-app/gh-actions/deploy-railway@v1
+        with:
+          service: "Logto Webhooks Handler"
+          working-directory: webhooks-handler
+          railway-token: ${{ secrets.RAILWAY_TOKEN }}

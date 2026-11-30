@@ -1,0 +1,50 @@
+name: webhooks-handler — test
+
+# Pushes to main run this through deploy-webhooks-handler.yml, which deploys
+# only when it passes.
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - "webhooks-handler/**"
+      - ".github/workflows/test-webhooks-handler.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test Webhooks Handler
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webhooks-handler
+    services:
+      # Disposable database for the DB-backed tests (they truncate audit_log).
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DB_URL: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: webhooks-handler/go.mod
+          cache-dependency-path: webhooks-handler/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      # -p 1: the DB tests share one database, so packages must run serially.
+      - name: Test
+        run: go test -count=1 -p 1 ./...
