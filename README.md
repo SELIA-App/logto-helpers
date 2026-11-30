@@ -20,14 +20,16 @@ Everything in this repo runs on [Railway](https://railway.app), in the same Rail
 | ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | **Logto**                | The Logto server itself                                                    | Railway service                                                                                   |
 | **Postgres**             | Shared Postgres instance; holds Logto's `log_to_db`                        | Railway Postgres service; one-time init in [`db-provisioning-and-init.md`](./db-provisioning-and-init.md) |
-| **Logto Webhooks Handler** | Go service from [`webhooks-handler/`](./webhooks-handler)               | GitHub Actions → Railway on every push to `main` that touches it (see below)                     |
+| **Logto Webhooks Handler** | Go service from [`webhooks-handler/`](./webhooks-handler)               | Railway, from the Dockerfile; an example GitHub Actions deploy is included (see below)            |
 | **Audit DB**             | Dedicated Postgres for the webhooks handler's audit log and backups        | Railway Postgres service ([ADR 0004](./webhooks-handler/docs/adr/0004-dedicated-postgres-for-audit-and-backups.md)) |
 
-The webhooks handler is deployed by
-[`.github/workflows/deploy-webhooks-handler.yml`](./.github/workflows/deploy-webhooks-handler.yml):
-it runs the tests, writes build info, and deploys to the Railway service named
-`Logto Webhooks Handler` using the `RAILWAY_TOKEN` repository secret. Railway
-service settings and variables are described in
+This repo does not deploy anything by itself. GitHub Actions only runs the
+webhooks handler tests ([`test-webhooks-handler.yml`](./.github/workflows/test-webhooks-handler.yml)).
+[`.github/workflow-examples/deploy-webhooks-handler.yml`](./.github/workflow-examples/deploy-webhooks-handler.yml)
+is an example deploy workflow: it runs the tests, writes build info, and
+deploys to a Railway service named `Logto Webhooks Handler` using a
+`RAILWAY_TOKEN` repository secret. The comment at its top says how to enable
+it. Railway service settings and variables are described in
 [`webhooks-handler/README.md`](./webhooks-handler/README.md#deploy-railway).
 
 The rest is not deployed as a service: [`bulgarian-translation/`](./bulgarian-translation)

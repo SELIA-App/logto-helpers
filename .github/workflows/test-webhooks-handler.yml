@@ -1,9 +1,14 @@
 name: webhooks-handler — test
 
-# Pushes to main run this through deploy-webhooks-handler.yml, which deploys
-# only when it passes.
+# Runs on pushes to main and on pull requests. workflow_call lets a deploy
+# workflow reuse it (see .github/workflow-examples/deploy-webhooks-handler.yml).
 on:
   workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - "webhooks-handler/**"
+      - ".github/workflows/test-webhooks-handler.yml"
   pull_request:
     paths:
       - "webhooks-handler/**"

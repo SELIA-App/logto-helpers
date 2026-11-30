@@ -201,6 +201,6 @@ The service runs on Railway as `Logto Webhooks Handler`, in the same Railway pro
 - **Replicas:** 1, app sleeping off
 - **Variables:** the env vars from `.env.example`
 
-Deploys happen from GitHub Actions ([`deploy-webhooks-handler.yml`](../.github/workflows/deploy-webhooks-handler.yml)) on every push to `main` that touches this directory, after the tests pass. The workflow needs the `RAILWAY_TOKEN` repository secret.
+No deploy workflow is active in this repo. [`.github/workflow-examples/deploy-webhooks-handler.yml`](../.github/workflow-examples/deploy-webhooks-handler.yml) is an example that deploys on every push to `main` that touches this directory, after the tests pass. It needs a `RAILWAY_TOKEN` repository secret; the comment at its top says how to enable it.
 
 Provision a separate Railway Postgres service for the audit database and set its connection string as `DB_URL`. Use the internal Railway URL (`postgresql://...@audit-db.railway.internal:5432/...`) to avoid egress fees.

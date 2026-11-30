@@ -1,3 +1,10 @@
+# EXAMPLE ONLY — GitHub does not run files outside .github/workflows/.
+#
+# Deploys webhooks-handler to Railway after the tests pass. To use it, copy
+# this file into .github/workflows/, create the Railway service named below,
+# add the RAILWAY_TOKEN repository secret, and remove the `push` trigger from
+# test-webhooks-handler.yml (this workflow runs the tests itself).
+
 name: webhooks-handler — deploy
 
 on:
